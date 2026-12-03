@@ -1,0 +1,345 @@
+// Paleta Código Kid Fortaleza aplicada ao Bootstrap 5 + AdminLTE 4
+// Principais: #F1CB0B (amarelo) e #848484 (cinza)
+// Auxiliares: #BF2131 (vermelho), #93C93D (verde), #3EA9CE (azul)
+
+$ck-yellow: #F1CB0B;
+$ck-yellow-dark: #D9B200;
+$ck-yellow-light: #FDF6D3;
+$ck-gray: #848484;
+$ck-gray-dark: #3a3a3a;
+$ck-gray-light: #F4F4F4;
+$ck-red: #BF2131;
+$ck-green: #93C93D;
+$ck-blue: #3EA9CE;
+
+$primary: $ck-yellow;
+$secondary: $ck-gray;
+$success: $ck-green;
+$info: $ck-blue;
+$warning: $ck-yellow-dark;
+$danger: $ck-red;
+$dark: $ck-gray-dark;
+$body-color: #2f2f2f;
+$link-color: #1f7fa3;
+$min-contrast-ratio: 3;
+$font-family-sans-serif: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+$headings-font-weight: 800;
+$border-radius: .5rem;
+$border-radius-lg: .85rem;
+$btn-font-weight: 700;
+$enable-shadows: false;
+
+@import "admin-lte/src/scss/adminlte";
+
+:root {
+  --ck-yellow: #{$ck-yellow};
+  --ck-yellow-dark: #{$ck-yellow-dark};
+  --ck-yellow-light: #{$ck-yellow-light};
+  --ck-gray: #{$ck-gray};
+  --ck-gray-dark: #{$ck-gray-dark};
+  --ck-red: #{$ck-red};
+  --ck-green: #{$ck-green};
+  --ck-blue: #{$ck-blue};
+}
+
+body { font-family: $font-family-sans-serif; }
+
+.btn-primary { color: $ck-gray-dark; }
+.btn-primary:hover, .btn-primary:focus { color: $ck-gray-dark; }
+.text-ck-yellow { color: $ck-yellow-dark !important; }
+.bg-ck-yellow-light { background: $ck-yellow-light !important; }
+.fw-black { font-weight: 900; }
+
+/* ------------------------------------------------------------------ Site público */
+
+.site-navbar {
+  background: #fff;
+  border-bottom: 4px solid $ck-yellow;
+  .navbar-brand img { height: 44px; }
+  .nav-link { font-weight: 700; color: $ck-gray-dark; }
+  .nav-link.active { color: $ck-yellow-dark; }
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, $ck-yellow 0%, #f7dc4f 60%, #fbe98b 100%);
+  color: $ck-gray-dark;
+  padding: 4.5rem 0 5.5rem;
+  h1 { font-weight: 900; font-size: clamp(2rem, 4.5vw, 3.3rem); line-height: 1.1; }
+  .lead { font-size: 1.2rem; max-width: 34rem; }
+  .hero-art { max-width: 380px; width: 100%; }
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 60px;
+    background: #fff;
+    clip-path: ellipse(60% 100% at 50% 100%);
+  }
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .3rem .8rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: .85rem;
+  background: rgba(255, 255, 255, .7);
+}
+
+.section-title {
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  .section-icon {
+    width: 48px; height: 48px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 14px;
+    color: #fff;
+    font-size: 1.5rem;
+  }
+}
+
+.course-card {
+  border: 0;
+  border-top: 6px solid var(--course-color, #{$ck-yellow});
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .07);
+  transition: transform .15s ease, box-shadow .15s ease;
+  &:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0, 0, 0, .1); }
+  .course-icon {
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    font-size: 1.7rem;
+    color: #fff;
+    background: var(--course-color, #{$ck-yellow});
+  }
+  .card-title { font-weight: 800; font-size: 1.15rem; }
+}
+
+.steps .step-number {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 1.2rem;
+  color: #fff;
+}
+
+.course-hero {
+  background: var(--course-color, #{$ck-yellow});
+  color: #fff;
+  padding: 3rem 0;
+  &.on-light { color: $ck-gray-dark; }
+  h1 { font-weight: 900; }
+  .course-icon-lg {
+    width: 84px; height: 84px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, .25);
+    display: grid;
+    place-items: center;
+    font-size: 2.6rem;
+  }
+}
+
+.site-footer {
+  background: $ck-gray-dark;
+  color: #e6e6e6;
+  border-top: 6px solid $ck-yellow;
+  a { color: $ck-yellow; }
+}
+
+/* ------------------------------------------------------------------ Agendamento */
+
+.stepper {
+  display: flex;
+  gap: .5rem;
+  counter-reset: step;
+  .stepper-item {
+    flex: 1;
+    text-align: center;
+    font-weight: 700;
+    font-size: .85rem;
+    color: $ck-gray;
+    position: relative;
+    .dot {
+      width: 36px; height: 36px;
+      margin: 0 auto .35rem;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #e9e9e9;
+      color: $ck-gray;
+      font-weight: 900;
+    }
+    &.active .dot { background: $ck-yellow; color: $ck-gray-dark; box-shadow: 0 0 0 4px rgba($ck-yellow, .3); }
+    &.active { color: $ck-gray-dark; }
+    &.done .dot { background: $ck-green; color: #fff; }
+  }
+}
+
+.course-option {
+  cursor: pointer;
+  border: 2px solid #e6e6e6;
+  border-radius: $border-radius-lg;
+  padding: 1rem;
+  display: flex;
+  gap: .85rem;
+  align-items: center;
+  background: #fff;
+  width: 100%;
+  text-align: left;
+  transition: border-color .15s, background .15s;
+  &:hover { border-color: var(--course-color); }
+  &.selected { border-color: var(--course-color); background: rgba(241, 203, 11, .08); }
+  .course-icon {
+    flex: 0 0 48px; height: 48px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 1.4rem;
+    color: #fff;
+    background: var(--course-color);
+  }
+}
+
+.ck-calendar {
+  user-select: none;
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  .cal-weekday {
+    text-align: center;
+    font-size: .75rem;
+    font-weight: 800;
+    color: $ck-gray;
+    text-transform: uppercase;
+    padding-bottom: .25rem;
+  }
+  .cal-day {
+    aspect-ratio: 1 / 1;
+    min-height: 40px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: #c4c4c4;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    position: relative;
+    &.available {
+      background: rgba($ck-green, .16);
+      color: $ck-gray-dark;
+      cursor: pointer;
+      &:hover { background: rgba($ck-green, .32); }
+    }
+    &.full {
+      background: rgba($ck-red, .08);
+      color: rgba($ck-red, .6);
+      text-decoration: line-through;
+    }
+    &.selected { background: $ck-yellow; color: $ck-gray-dark; box-shadow: 0 0 0 3px rgba($ck-yellow, .35); }
+    &.today::after {
+      content: "";
+      position: absolute;
+      bottom: 6px;
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: $ck-blue;
+    }
+    .cal-badge { font-size: .62rem; font-weight: 700; margin-top: 3px; opacity: .85; }
+  }
+  .cal-legend span::before {
+    content: "";
+    display: inline-block;
+    width: 12px; height: 12px;
+    border-radius: 4px;
+    margin-right: .35rem;
+    vertical-align: -1px;
+  }
+  .cal-legend .l-available::before { background: rgba($ck-green, .4); }
+  .cal-legend .l-full::before { background: rgba($ck-red, .2); }
+  .cal-legend .l-selected::before { background: $ck-yellow; }
+}
+
+.slot-btn {
+  border: 2px solid #e6e6e6;
+  border-radius: $border-radius;
+  background: #fff;
+  padding: .7rem 1rem;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  &:hover:not(:disabled) { border-color: $ck-yellow; }
+  &.selected { border-color: $ck-yellow; background: $ck-yellow-light; }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+}
+
+.success-check {
+  width: 88px; height: 88px;
+  border-radius: 50%;
+  background: $ck-green;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
+  margin: 0 auto;
+}
+
+/* ------------------------------------------------------------------ Painel admin */
+
+.app-sidebar .brand-link { border-bottom: 3px solid $ck-yellow; }
+.app-sidebar .brand-image { opacity: 1 !important; }
+.app-sidebar .brand-text { font-weight: 900 !important; }
+.app-sidebar .nav-link.active { background-color: $ck-yellow !important; color: $ck-gray-dark !important; }
+.app-header { border-bottom: 3px solid $ck-yellow; }
+
+.small-box .small-box-icon { opacity: .35; }
+
+.course-dot {
+  display: inline-block;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  margin-right: .4rem;
+  vertical-align: 0;
+}
+
+.table-actions .btn { white-space: nowrap; }
+
+.login-page {
+  background: linear-gradient(135deg, $ck-yellow 0%, #fbe98b 100%) !important;
+  .login-logo img { height: 64px; }
+}
+
+.ck-toasts {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  max-width: min(380px, calc(100vw - 2rem));
+}
+
+.modal-backdrop-ck {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  z-index: 1050;
+}
+.modal.d-block { z-index: 1055; overflow-y: auto; }
