@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>Controle do Carro</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --line: #334155; --text: #e2e8f0; --muted: #94a3b8;
+    --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; --on: #facc15;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  main { max-width: 900px; margin: 0 auto; padding: 12px 16px 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  h1 { font-size: 1.15rem; margin: 0; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; color: var(--text); background: #0b1222; border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+  button:active { transform: scale(.97); }
+  button.primary { background: var(--accent); color: #0b1222; border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 720px) { .layout { grid-template-columns: 1.1fr 1fr; } }
+
+  /* D-pad */
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 330px; margin: 0 auto; }
+  .pad button { aspect-ratio: 1; font-size: 1.8rem; border-radius: 16px; padding: 0; touch-action: none; }
+  .pad button.stop { background: #3f1d1d; border-color: var(--bad); font-size: 1rem; font-weight: 700; }
+  .pad button.active { background: var(--accent); color: #0b1222; }
+  .pad button.diag { font-size: 1.3rem; color: var(--muted); }
+
+  /* Joystick */
+  .joy { position: relative; width: 240px; height: 240px; margin: 0 auto; border-radius: 50%;
+    background: radial-gradient(circle, #16233a 0%, #0b1222 70%); border: 2px solid var(--line); touch-action: none; }
+  .knob { position: absolute; width: 80px; height: 80px; left: 80px; top: 80px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 4px 14px rgba(0,0,0,.5); pointer-events: none; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tabs button { flex: 1; padding: 8px; }
+  .tabs button.sel { border-color: var(--accent); color: var(--accent); }
+
+  label { font-size: .9rem; color: var(--muted); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .speedval { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .features button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; font-size: .8rem; }
+  .features button .ico { font-size: 1.5rem; }
+  .features button.on { border-color: var(--on); color: var(--on); background: #2a2410; }
+  .features button.horn { touch-action: none; }
+
+  .telemetry { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tile { background: #0b1222; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .tile .k { font-size: .75rem; color: var(--muted); }
+  .tile .v { font-size: 1.3rem; font-weight: 700; }
+  .warn { color: var(--warn); } .bad { color: var(--bad); }
+
+  #log { height: 110px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: .75rem;
+    background: #0b1222; border-radius: 8px; padding: 8px; color: var(--muted); white-space: pre-wrap; }
+  .hint { font-size: .8rem; color: var(--muted); margin: 6px 0 0; }
+  select { font: inherit; background: #0b1222; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🚗 Controle do Carro Arduino</h1>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Desconectado</span></div>
+  </header>
+
+  <!-- Conexão -->
+  <section class="card">
+    <div class="row">
+      <select id="connType" aria-label="Tipo de conexão">
+        <option value="ble">Bluetooth BLE (HM-10, ESP32, JDY)</option>
+        <option value="serial">Bluetooth clássico / Serial (HC-05, HC-06)</option>
+      </select>
+      <button class="primary" id="btnConnect">Conectar</button>
+      <button id="btnDisconnect" disabled>Desconectar</button>
+    </div>
+    <p class="hint" id="supportHint"></p>
+  </section>
+
+  <div class="layout">
+    <!-- Direção -->
+    <section class="card">
+      <div class="tabs">
+        <button id="tabPad" class="sel">Direcional</button>
+        <button id="tabJoy">Joystick</button>
+        <button id="tabTilt">Inclinação</button>
+      </div>
+
+      <div id="viewPad">
+        <div class="pad">
+          <button class="diag" data-cmd="G" aria-label="Frente-esquerda">↖</button>
+          <button data-cmd="F" aria-label="Frente">▲</button>
+          <button class="diag" data-cmd="I" aria-label="Frente-direita">↗</button>
+          <button data-cmd="L" aria-label="Esquerda">◀</button>
+          <button class="stop" data-cmd="S" aria-label="Parar">PARAR</button>
+          <button data-cmd="R" aria-label="Direita">▶</button>
+          <button class="diag" data-cmd="H" aria-label="Ré-esquerda">↙</button>
+          <button data-cmd="B" aria-label="Ré">▼</button>
+          <button class="diag" data-cmd="J" aria-label="Ré-direita">↘</button>
+        </div>
+        <p class="hint">Segure o botão para andar; solte para parar. Teclado: setas / WASD, espaço = parar.</p>
+      </div>
+
+      <div id="viewJoy" hidden>
+        <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
+        <p class="hint">Arraste o círculo. A distância do centro ajusta a velocidade.</p>
+      </div>
+
+      <div id="viewTilt" hidden>
+        <div class="row" style="justify-content:center">
+          <button class="primary" id="btnTilt">Ativar controle por inclinação</button>
+        </div>
+        <p class="hint" id="tiltInfo">Segure o celular deitado (paisagem). Incline para frente/trás e para os lados.</p>
+      </div>
+    </section>
+
+    <!-- Velocidade + recursos -->
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <label for="speed">Velocidade</label>
+        <span class="speedval" id="speedVal">60%</span>
+      </div>
+      <input type="range" id="speed" min="0" max="10" step="1" value="6">
+
+      <div class="features" style="margin-top:12px">
+        <button data-toggle="front" id="fFront"><span class="ico">💡</span>Farol</button>
+        <button data-toggle="back" id="fBack"><span class="ico">🔴</span>Lanterna</button>
+        <button data-toggle="hazard" id="fHazard"><span class="ico">⚠️</span>Pisca-alerta</button>
+        <button class="horn" id="fHorn"><span class="ico">📢</span>Buzina</button>
+        <button data-toggle="extra" id="fExtra"><span class="ico">⭐</span>Extra (servo/LED)</button>
+        <button data-toggle="auto" id="fAuto"><span class="ico">🤖</span>Autônomo</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Telemetria -->
+  <section class="card">
+    <div class="telemetry">
+      <div class="tile"><div class="k">Distância (sensor ultrassônico)</div><div class="v" id="tDist">—</div></div>
+      <div class="tile"><div class="k">Bateria</div><div class="v" id="tBat">—</div></div>
+      <div class="tile"><div class="k">Último comando</div><div class="v" id="tCmd">—</div></div>
+      <div class="tile"><div class="k">Modo</div><div class="v" id="tMode">Manual</div></div>
+    </div>
+  </section>
+
+  <!-- Log -->
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <label>Console</label>
+      <div class="row">
+        <input id="rawCmd" placeholder="comando manual" style="font:inherit;background:#0b1222;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;width:150px">
+        <button id="btnSend">Enviar</button>
+      </div>
+    </div>
+    <div id="log" style="margin-top:8px"></div>
+  </section>
+</main>
+
+<script>
+/* ===================================================================
+   PROTOCOLO (1 caractere por comando — compatível com o sketch)
+   Movimento : F frente | B ré | L esquerda | R direita | S parar
+               G frente-esq | I frente-dir | H ré-esq | J ré-dir
+   Velocidade: '0'..'9' = 0%..90%  |  'q' = 100%
+   Recursos  : W/w farol on/off | U/u lanterna on/off | V/v buzina on/off
+               X/x pisca-alerta on/off | Y/y extra on/off | A/a autônomo on/off
+   Telemetria (carro -> app, linhas terminadas em \n):
+               "D:23"  distância em cm  |  "V:7.4" tensão da bateria
+   =================================================================== */
+
+const HEARTBEAT_MS = 150; // reenvia o movimento enquanto o botão está pressionado
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const $ = id => document.getElementById(id);
+
+const state = {
+  connected: false, type: null,
+  ble: { device: null, char: null, writeNoResp: false },
+  serial: { port: null, writer: null, reader: null },
+  move: 'S', heartbeat: null, sending: Promise.resolve(),
+  toggles: { front: false, back: false, hazard: false, extra: false, auto: false },
+};
+
+// Serviços BLE conhecidos: HM-10/JDY (FFE0/FFE1) e Nordic UART (ESP32)
+const BLE_PROFILES = [
+  { service: 0xffe0, tx: 0xffe1, rx: 0xffe1 },
+  { service: '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+    tx: '6e400002-b5a3-f393-e0a9-e50e24dcca9e',
+    rx: '6e400003-b5a3-f393-e0a9-e50e24dcca9e' },
+];
+
+/* ---------- Log / status ---------- */
+function log(msg) {
+  const el = $('log');
+  const t = new Date().toLocaleTimeString();
+  el.textContent += `[${t}] ${msg}\n`;
+  if (el.textContent.length > 6000) el.textContent = el.textContent.slice(-4000);
+  el.scrollTop = el.scrollHeight;
+}
+function setStatus(on, text) {
+  state.connected = on;
+  $('dot').classList.toggle('on', on);
+  $('statusText').textContent = text;
+  $('btnConnect').disabled = on;
+  $('btnDisconnect').disabled = !on;
+  $('connType').disabled = on;
+}
+
+function updateSupportHint() {
+  const t = $('connType').value;
+  const ok = t === 'ble' ? !!navigator.bluetooth : !!navigator.serial;
+  $('supportHint').innerHTML = ok
+    ? (t === 'ble'
+        ? 'Usa Web Bluetooth. Funciona no Chrome/Edge (Android, Windows, macOS, Linux).'
+        : 'Pareie o HC-05/HC-06 nas configurações do sistema (PIN 1234 ou 0000) e escolha a porta COM correspondente. Funciona no Chrome/Edge para PC.')
+    : '<span class="bad">Este navegador não suporta este tipo de conexão.</span> ' +
+      (t === 'ble' ? 'Use o Chrome no Android ou no PC (iPhone: app "Bluefy").'
+                   : 'Use o Chrome/Edge no computador. No celular Android, prefira um módulo BLE (HM-10).');
+}
+
+/* ---------- Conexão BLE ---------- */
+async function connectBLE() {
+  const device = await navigator.bluetooth.requestDevice({
+    acceptAllDevices: true,
+    optionalServices: BLE_PROFILES.map(p => p.service),
+  });
+  device.addEventListener('gattserverdisconnected', onDisconnected);
+  log(`Conectando a ${device.name || 'dispositivo'}...`);
+  const server = await device.gatt.connect();
+
+  for (const p of BLE_PROFILES) {
+    try {
+      const svc = await server.getPrimaryService(p.service);
+      const tx = await svc.getCharacteristic(p.tx);
+      const rx = p.rx === p.tx ? tx : await svc.getCharacteristic(p.rx);
+      if (rx.properties.notify) {
+        rx.addEventListener('characteristicvaluechanged', e => onData(dec.decode(e.target.value)));
+        await rx.startNotifications();
+      }
+      state.ble = { device, char: tx, writeNoResp: tx.properties.writeWithoutResponse };
+      return device.name || 'BLE';
+    } catch (_) { /* tenta o próximo perfil */ }
+  }
+  device.gatt.disconnect();
+  throw new Error('Serviço UART não encontrado (esperado FFE0 ou Nordic UART).');
+}
+
+/* ---------- Conexão Serial (HC-05/HC-06 pareado) ---------- */
+async function connectSerial() {
+  const port = await navigator.serial.requestPort();
+  await port.open({ baudRate: 9600 });
+  const writer = port.writable.getWriter();
+  state.serial = { port, writer, reader: null };
+  readSerialLoop(port);
+  return 'Serial 9600';
+}
+async function readSerialLoop(port) {
+  while (port.readable && state.type === 'serial') {
+    const reader = port.readable.getReader();
+    state.serial.reader = reader;
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        onData(dec.decode(value));
+      }
+    } catch (e) { break; }
+    finally { reader.releaseLock(); }
+  }
+}
+
+async function connect() {
+  const type = $('connType').value;
+  try {
+    state.type = type;
+    const name = type === 'ble' ? await connectBLE() : await connectSerial();
+    setStatus(true, `Conectado: ${name}`);
+    log(`Conectado (${name}).`);
+    // sincroniza estado inicial
+    sendSpeed();
+  } catch (e) {
+    state.type = null;
+    log(`Erro: ${e.message}`);
+    setStatus(false, 'Desconectado');
+  }
+}
+
+async function disconnect() {
+  try { await send('S'); } catch (_) {}
+  stopHeartbeat();
+  if (state.type === 'ble' && state.ble.device?.gatt.connected) state.ble.device.gatt.disconnect();
+  if (state.type === 'serial') {
+    const { port, writer, reader } = state.serial;
+    state.type = null;
+    try { await reader?.cancel(); } catch (_) {}
+    try { writer?.releaseLock(); } catch (_) {}
+    try { await port?.close(); } catch (_) {}
+  }
+  onDisconnected();
+}
+function onDisconnected() {
+  state.type = null;
+  stopHeartbeat();
+  setStatus(false, 'Desconectado');
+  log('Desconectado.');
+}
+
+/* ---------- Envio (fila serializada para não sobrepor gravações BLE) ---------- */
+function send(str) {
+  if (!state.connected) return Promise.resolve();
+  const data = enc.encode(str);
+  state.sending = state.sending.then(async () => {
+    try {
+      if (state.type === 'ble') {
+        const c = state.ble.char;
+        if (state.ble.writeNoResp && c.writeValueWithoutResponse) await c.writeValueWithoutResponse(data);
+        else await c.writeValue(data);
+      } else if (state.type === 'serial') {
+        await state.serial.writer.write(data);
+      }
+    } catch (e) { log(`Falha ao enviar "${str}": ${e.message}`); }
+  });
+  return state.sending;
+}
+
+/* ---------- Telemetria ---------- */
+let rxBuf = '';
+function onData(chunk) {
+  rxBuf += chunk;
+  let i;
+  while ((i = rxBuf.indexOf('\n')) >= 0) {
+    const line = rxBuf.slice(0, i).trim();
+    rxBuf = rxBuf.slice(i + 1);
+    if (!line) continue;
+    if (line.startsWith('D:')) {
+      const d = parseFloat(line.slice(2));
+      const el = $('tDist');
+      el.textContent = (isNaN(d) || d < 0) ? 'sem leitura' : `${d} cm`;
+      el.className = 'v' + (d < 0 ? '' : d < 15 ? ' bad' : d < 30 ? ' warn' : '');
+    } else if (line.startsWith('V:')) {
+      const v = parseFloat(line.slice(2));
+      const el = $('tBat');
+      el.textContent = `${v.toFixed(2)} V`;
+      el.className = 'v' + (v < 6.6 ? ' bad' : v < 7.0 ? ' warn' : '');
+    } else {
+      log(`← ${line}`);
+    }
+  }
+  if (rxBuf.length > 200) rxBuf = '';
+}
+
+/* ---------- Movimento ---------- */
+const MOVE_NAMES = { F:'Frente', B:'Ré', L:'Esquerda', R:'Direita', S:'Parado',
+  G:'Frente-esq', I:'Frente-dir', H:'Ré-esq', J:'Ré-dir' };
+
+function setMove(cmd) {
+  if (cmd === state.move) return;
+  state.move = cmd;
+  $('tCmd').textContent = MOVE_NAMES[cmd] || cmd;
+  document.querySelectorAll('.pad button').forEach(b =>
+    b.classList.toggle('active', b.dataset.cmd === cmd && cmd !== 'S'));
+  send(cmd);
+  if (cmd === 'S') stopHeartbeat(); else startHeartbeat();
+}
+function startHeartbeat() {
+  if (state.heartbeat) return;
+  state.heartbeat = setInterval(() => { if (state.move !== 'S') send(state.move); }, HEARTBEAT_MS);
+}
+function stopHeartbeat() { clearInterval(state.heartbeat); state.heartbeat = null; }
+
+// D-pad com segurar/soltar
+document.querySelectorAll('.pad button').forEach(btn => {
+  const cmd = btn.dataset.cmd;
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture(e.pointerId); setMove(cmd); });
+  const release = () => setMove('S');
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// Teclado
+const keysDown = new Set();
+const KEYMAP = { ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down',
+                 ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right' };
+function moveFromKeys() {
+  const u = keysDown.has('up'), d = keysDown.has('down'), l = keysDown.has('left'), r = keysDown.has('right');
+  if (u && l) return 'G'; if (u && r) return 'I'; if (d && l) return 'H'; if (d && r) return 'J';
+  if (u) return 'F'; if (d) return 'B'; if (l) return 'L'; if (r) return 'R'; return 'S';
+}
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  if (e.code === 'Space') { e.preventDefault(); keysDown.clear(); setMove('S'); return; }
+  if (e.code === 'KeyH') { horn(true); return; }
+  const k = KEYMAP[e.code]; if (!k) return;
+  e.preventDefault(); keysDown.add(k); setMove(moveFromKeys());
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'KeyH') { horn(false); return; }
+  const k = KEYMAP[e.code]; if (!k) return;
+  keysDown.delete(k); setMove(moveFromKeys());
+});
+// Segurança: para o carro se a aba perder o foco
+window.addEventListener('blur', () => { keysDown.clear(); setMove('S'); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setMove('S'); });
+
+/* ---------- Joystick ---------- */
+const joy = $('joy'), knob = $('knob');
+let joyActive = false, joyBaseSpeed = null;
+function vectorToCmd(x, y) { // x,y em -1..1 (y positivo = frente)
+  const mag = Math.min(1, Math.hypot(x, y));
+  if (mag < 0.2) return { cmd: 'S', mag };
+  const ang = Math.atan2(y, x) * 180 / Math.PI; // 0 = direita, 90 = frente
+  const sectors = ['R','I','F','G','L','H','B','J'];
+  const idx = Math.round(((ang + 360) % 360) / 45) % 8;
+  return { cmd: sectors[idx], mag };
+}
+function joyMove(e) {
+  const r = joy.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2 - 40;
+  let dx = e.clientX - cx, dy = e.clientY - cy;
+  const d = Math.hypot(dx, dy);
+  if (d > R) { dx = dx * R / d; dy = dy * R / d; }
+  knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  const { cmd, mag } = vectorToCmd(dx / R, -dy / R);
+  const lvl = Math.max(3, Math.round(mag * 10));
+  if (lvl !== currentSpeedLevel()) setSpeedLevel(lvl);
+  setMove(cmd);
+}
+joy.addEventListener('pointerdown', e => {
+  joyActive = true; joy.setPointerCapture(e.pointerId);
+  joyBaseSpeed = currentSpeedLevel(); joyMove(e);
+});
+joy.addEventListener('pointermove', e => { if (joyActive) joyMove(e); });
+const joyEnd = () => {
+  if (!joyActive) return;
+  joyActive = false; knob.style.transform = '';
+  setMove('S');
+  if (joyBaseSpeed !== null) setSpeedLevel(joyBaseSpeed);
+};
+joy.addEventListener('pointerup', joyEnd);
+joy.addEventListener('pointercancel', joyEnd);
+
+/* ---------- Inclinação (acelerômetro) ---------- */
+let tiltOn = false;
+async function toggleTilt() {
+  if (!tiltOn) {
+    if (typeof DeviceOrientationEvent?.requestPermission === 'function') {
+      const p = await DeviceOrientationEvent.requestPermission();
+      if (p !== 'granted') { log('Permissão de sensor negada.'); return; }
+    }
+    window.addEventListener('deviceorientation', onTilt);
+    tiltOn = true; $('btnTilt').textContent = 'Desativar inclinação';
+  } else {
+    window.removeEventListener('deviceorientation', onTilt);
+    tiltOn = false; $('btnTilt').textContent = 'Ativar controle por inclinação'; setMove('S');
+  }
+}
+function onTilt(e) {
+  // Em paisagem: beta = inclinação lateral, gamma = frente/trás
+  const landscape = Math.abs(window.orientation || screen.orientation?.angle || 0) === 90;
+  let fb = landscape ? -(e.gamma || 0) : -(e.beta || 0) + 45;
+  let lr = landscape ? (e.beta || 0) : (e.gamma || 0);
+  if ((screen.orientation?.angle || window.orientation) === -90 || screen.orientation?.angle === 270) { fb = -fb; lr = -lr; }
+  const x = Math.max(-1, Math.min(1, lr / 30)), y = Math.max(-1, Math.min(1, fb / 30));
+  const { cmd } = vectorToCmd(x, y);
+  $('tiltInfo').textContent = `Frente/trás: ${fb.toFixed(0)}°  Lados: ${lr.toFixed(0)}°  →  ${MOVE_NAMES[cmd]}`;
+  setMove(cmd);
+}
+
+/* ---------- Abas ---------- */
+const views = { Pad: $('viewPad'), Joy: $('viewJoy'), Tilt: $('viewTilt') };
+Object.keys(views).forEach(k => $('tab' + k).addEventListener('click', () => {
+  setMove('S');
+  if (tiltOn && k !== 'Tilt') toggleTilt();
+  Object.entries(views).forEach(([n, v]) => { v.hidden = n !== k; $('tab' + n).classList.toggle('sel', n === k); });
+}));
+
+/* ---------- Velocidade ---------- */
+function currentSpeedLevel() { return +$('speed').value; }
+function setSpeedLevel(l) { $('speed').value = l; sendSpeed(); }
+function sendSpeed() {
+  const l = currentSpeedLevel();
+  $('speedVal').textContent = `${l * 10}%`;
+  send(l === 10 ? 'q' : String(l));
+}
+$('speed').addEventListener('input', sendSpeed);
+
+/* ---------- Recursos extras ---------- */
+const TOGGLE_CMDS = { front: 'W', back: 'U', hazard: 'X', extra: 'Y', auto: 'A' };
+document.querySelectorAll('[data-toggle]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.toggle;
+    const v = !state.toggles[k];
+    state.toggles[k] = v;
+    btn.classList.toggle('on', v);
+    const c = TOGGLE_CMDS[k];
+    send(v ? c : c.toLowerCase());
+    if (k === 'auto') {
+      $('tMode').textContent = v ? 'Autônomo' : 'Manual';
+      if (!v) setMove('S');
+    }
+  });
+});
+function horn(on) { $('fHorn').classList.toggle('on', on); send(on ? 'V' : 'v'); }
+const hb = $('fHorn');
+hb.addEventListener('pointerdown', e => { e.preventDefault(); hb.setPointerCapture(e.pointerId); horn(true); });
+hb.addEventListener('pointerup', () => horn(false));
+hb.addEventListener('pointercancel', () => horn(false));
+
+/* ---------- Console manual ---------- */
+$('btnSend').addEventListener('click', () => {
+  const v = $('rawCmd').value; if (!v) return;
+  send(v); log(`→ ${v}`); $('rawCmd').value = '';
+});
+$('rawCmd').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnSend').click(); });
+
+/* ---------- Init ---------- */
+$('btnConnect').addEventListener('click', connect);
+$('btnDisconnect').addEventListener('click', disconnect);
+$('connType').addEventListener('change', updateSupportHint);
+$('btnTilt').addEventListener('click', toggleTilt);
+if (!navigator.bluetooth && navigator.serial) $('connType').value = 'serial';
+updateSupportHint();
+log('Pronto. Escolha o tipo de módulo e toque em Conectar.');
+</script>
+</body>
+</html>
