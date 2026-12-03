@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: codigokid
+      POSTGRES_USER: codigokid
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-troque-esta-senha}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codigokid"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    env_file: backend/.env
+    environment:
+      DATABASE_URL: postgres://codigokid:${DB_PASSWORD:-troque-esta-senha}@db:5432/codigokid
+      PORT: 3001
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  dbdata:
